@@ -12,6 +12,8 @@ const aes=(raw,u)=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,u);
 const pinKey=async(pin,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:400000,hash:'SHA-256'},await crypto.subtle.importKey('raw',E.encode(pin),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 const open_=async raw=>{const d=new Uint8Array(await(await fetch('app.bin')).arrayBuffer());
   const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},await aes(raw,['decrypt']),d.slice(12)));
+  // today's booked walkthroughs, scrambled with the same key
+  window.g1today=async()=>{try{const u=new Uint8Array(await(await fetch('today.bin')).arrayBuffer());return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await aes(raw,['decrypt']),u.slice(12))))}catch(e){return []}};
   document.open();document.write(h);document.close()};
 const wrap=async(raw,pin)=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
   const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await pinKey(pin,salt),raw));S.setItem('g1lock',JSON.stringify({s:b64(salt),i:b64(iv),c:b64(c)}))};
