@@ -13,7 +13,10 @@ const pinKey=async(pin,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterat
 const open_=async raw=>{const d=new Uint8Array(await(await fetch('app.bin')).arrayBuffer());
   const h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},await aes(raw,['decrypt']),d.slice(12)));
   // today's booked walkthroughs, scrambled with the same key
-  window.g1today=async()=>{try{const u=new Uint8Array(await(await fetch('today.bin')).arrayBuffer());return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await aes(raw,['decrypt']),u.slice(12))))}catch(e){return []}};
+  // tries 5 times, then uses the last good copy on this phone (kept scrambled)
+  const dec=async u=>JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await aes(raw,['decrypt']),u.slice(12))));
+  window.g1today=async()=>{for(let i=0;i<5;i++){try{const r=await fetch('today.bin?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const u=new Uint8Array(await r.arrayBuffer()),l=await dec(u);try{S.setItem('g1todayCopy',b64(u))}catch(_){}return l}catch(_){await new Promise(z=>setTimeout(z,400*(i+1)))}}
+    try{return await dec(un(S.getItem('g1todayCopy')))}catch(_){return []}};
   document.open();document.write(h);document.close()};
 const wrap=async(raw,pin)=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
   const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await pinKey(pin,salt),raw));S.setItem('g1lock',JSON.stringify({s:b64(salt),i:b64(iv),c:b64(c)}))};
