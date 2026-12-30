@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>G1 Bid</title><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#17603a"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
-<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5ef;color:#16181a;font:18px/1.45 Inter,system-ui,sans-serif;text-align:center}main{width:min(92vw,340px);padding:24px 0}img{width:150px;border-radius:32px}h1{font-size:26px;margin:14px 0 6px}p{margin:0 0 16px;color:#5a605b}input{width:100%;font-size:30px;letter-spacing:.4em;text-align:center;padding:12px;border:2px solid #cfd4cf;border-radius:14px;background:#fff}input:focus{outline:3px solid #17603a55;border-color:#17603a}button{width:100%;margin-top:12px;padding:16px;border:0;border-radius:14px;background:#17603a;color:#fff;font:600 19px Inter,system-ui,sans-serif}#e{color:#a02020;min-height:1.5em;margin-top:12px}</style></head>
+<meta name="theme-color" content="#17603a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="G1 Bid"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5ef;color:#16181a;font:18px/1.45 Inter,system-ui,sans-serif;text-align:center}main{width:min(92vw,340px);padding:24px 0}img{width:150px;border-radius:32px}h1{font-size:26px;margin:14px 0 6px}p{margin:0 0 16px;color:#5a605b}input{width:100%;font-size:30px;letter-spacing:.4em;text-align:center;padding:12px;border:2px solid #cfd4cf;border-radius:14px;background:#fff}input:focus{outline:3px solid #17603a55;border-color:#17603a}button{width:100%;margin-top:12px;padding:16px;border:0;border-radius:14px;background:#17603a;color:#fff;font:600 19px Inter,system-ui,sans-serif}#e{color:#a02020;min-height:1.5em;margin-top:12px}input.w{font-size:20px;letter-spacing:0}#n{background:none;color:#17603a;font-size:16px;font-weight:500}</style></head>
 <body><main><img src="icon-192.png" alt="G1"><h1>G1 Bid</h1><p id="t">Opening…</p>
-<form id="f" hidden><input id="p" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Code"><button id="b">Open</button></form><div id="e" role="status"></div></main>
+<form id="f" hidden><input id="p" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Code"><button id="b">Open</button></form><button id="n" hidden>Set up this phone</button><div id="e" role="status"></div></main>
 <script>{
 const $=i=>document.getElementById(i),E=new TextEncoder(),S=localStorage;
 const b64=u=>btoa(String.fromCharCode(...u)),un=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
@@ -21,23 +21,34 @@ const open_=async raw=>{const d=new Uint8Array(await(await fetch('app.bin')).arr
 const wrap=async(raw,pin)=>{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
   const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await pinKey(pin,salt),raw));S.setItem('g1lock',JSON.stringify({s:b64(salt),i:b64(iv),c:b64(c)}))};
 const unwrap=async pin=>{const o=JSON.parse(S.getItem('g1lock'));return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.i)},await pinKey(pin,un(o.s)),un(o.c)))};
+const mode=w=>{const p=$('p');p.className=w?'w':'';p.type=w===2?'text':'password';p.inputMode=w?'text':'numeric';p.maxLength=w?400:8;w?p.removeAttribute('pattern'):p.setAttribute('pattern','[0-9]*');p.setAttribute('aria-label',w===2?'Setup link':w?'Password':'Code')};
 const ask=(t,b)=>{$('t').textContent=t;$('b').textContent=b;$('f').hidden=false;$('p').value='';$('p').focus()};
 const tries=()=>JSON.parse(S.getItem('g1tries')||'{"n":0,"at":0}');
 (async()=>{
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-  const k=location.hash.slice(1);
-  if(k.length>40){history.replaceState(null,'',location.pathname);let raw;
-    try{raw=un(k);await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(await(await fetch('app.bin')).arrayBuffer()).slice(0,12)},await aes(raw,['decrypt']),new Uint8Array(await(await fetch('app.bin')).arrayBuffer()).slice(12))}catch(e){$('t').textContent='That link didn’t work.';return}
-    let first='';ask('Pick a code only you know. 4 to 8 numbers.','Next');
-    $('f').onsubmit=async e=>{e.preventDefault();const v=$('p').value;$('e').textContent='';
-      if(!/^\d{4,8}$/.test(v)){$('e').textContent='Use 4 to 8 numbers.';return}
-      if(!first){first=v;ask('Type it one more time.','Save my code');return}
-      if(v!==first){first='';ask('Those didn’t match. Pick your code again.','Next');return}
-      await wrap(raw,v);S.removeItem('g1tries');await open_(raw)};return}
-  if(!S.getItem('g1lock')){$('t').textContent='This app is private.';return}
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  const setup=k=>{mode(1);$('n').hidden=true;ask('Type your setup password.','Next');
+    $('f').onsubmit=async e=>{e.preventDefault();const x=tries(),wait=x.n>=5?x.at+Math.min(36e5,3e4*2**(x.n-5))-Date.now():0;
+      if(wait>0){$('e').textContent='Too many tries. Wait '+Math.ceil(wait/1000)+' seconds.';return}
+      $('e').textContent='Checking…';let raw;try{const u=un(k.slice(2)),K=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,16),iterations:1000000,hash:'SHA-256'},await crypto.subtle.importKey('raw',E.encode($('p').value.trim().toLowerCase().replace(/\s+/g,' ')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},K,u.slice(28)))}
+      catch(_){S.setItem('g1tries',JSON.stringify({n:x.n+1,at:Date.now()}));$('e').textContent='Wrong password.';$('p').value='';return}
+      try{const d=new Uint8Array(await(await fetch('app.bin',{cache:'no-store'})).arrayBuffer());await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},await aes(raw,['decrypt']),d.slice(12))}catch(_){$('e').textContent='That setup link is old, or there’s no signal.';return}
+      $('e').textContent='';mode(0);let first='';ask('Pick a code only you know. 4 to 8 numbers.','Next');
+      $('f').onsubmit=async e=>{e.preventDefault();const v=$('p').value;$('e').textContent='';
+        if(!/^\d{4,8}$/.test(v)){$('e').textContent='Use 4 to 8 numbers.';return}
+        if(!first){first=v;ask('Type it one more time.','Save my code');return}
+        if(v!==first){first='';ask('Those didn’t match. Pick your code again.','Next');return}
+        await wrap(raw,v);S.setItem('g1from',k);S.removeItem('g1tries');await open_(raw)}}};
+  const h=location.hash.slice(1);
+  if(h.startsWith('w.')&&!(S.getItem('g1lock')&&S.getItem('g1from')===h)){
+    // iPhone keeps the home screen app apart from Safari, so the icon has to carry the link and get set up from there
+    if(ios&&!home){document.querySelector('link[rel=manifest]').remove();$('t').textContent='Tap the Share button, then Add to Home Screen. Then open G1 Bid from your home screen.';return}
+    if(!ios)history.replaceState(null,'',location.pathname);setup(h);return}
+  if(h.length>40&&!h.startsWith('w.')){history.replaceState(null,'',location.pathname);if(!S.getItem('g1lock')){$('t').textContent='That link is old. It doesn’t work anymore.';return}}
+  if(!S.getItem('g1lock')){$('t').textContent='This app is private.';$('n').hidden=false;$('n').onclick=()=>{$('n').hidden=true;mode(2);ask('Paste your setup link.','Next');$('f').onsubmit=e=>{e.preventDefault();const m=$('p').value.match(/#(w\.[\w-]{90,120})/);if(!m){$('e').textContent='That’s not a setup link.';return}$('e').textContent='';setup(m[1])}};return}
   ask('Enter your code.','Open');
   $('f').onsubmit=async e=>{e.preventDefault();const x=tries(),wait=x.n>=5?x.at+Math.min(36e5,3e4*2**(x.n-5))-Date.now():0;
     if(wait>0){$('e').textContent='Too many tries. Wait '+Math.ceil(wait/1000)+' seconds.';return}
     $('e').textContent='';let raw;try{raw=await unwrap($('p').value)}catch(_){S.setItem('g1tries',JSON.stringify({n:x.n+1,at:Date.now()}));$('e').textContent='Wrong code.';$('p').value='';return}
-    S.removeItem('g1tries');try{await open_(raw)}catch(_){$('e').textContent='Couldn’t open. Check your signal and try again.'}};
+    S.removeItem('g1tries');try{await open_(raw)}catch(x){$('e').textContent=x.name==='OperationError'?'The lock was changed. Scan your new setup square.':'Couldn’t open. Check your signal and try again.'}};
 })()}</script></body></html>
